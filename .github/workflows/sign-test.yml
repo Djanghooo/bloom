@@ -75,8 +75,8 @@ jobs:
           cp src-tauri/target/release/bundle/msi/*_x64_en-US.msi signing-input/
           cp src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/*_arm64-setup.exe signing-input/
           cp src-tauri/target/aarch64-pc-windows-msvc/release/bundle/msi/*_arm64_en-US.msi signing-input/
-          ls -l signing-input
-          count=$(ls -1 signing-input | wc -l)
+          find signing-input -maxdepth 1 -type f
+          count=$(find signing-input -maxdepth 1 -type f | wc -l)
           if [ "$count" -ne 4 ]; then
             echo "::error::Expected 4 installers, found $count"
             exit 1
