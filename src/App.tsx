@@ -42,6 +42,7 @@ import { deviceArtFor } from "./devices/deviceArtFor";
 import { deviceLookFor } from "./devices/deviceLooks";
 import type { BudLevel, BudsBattery } from "./devices/connectedDevices";
 import { ConnectedDevicesPanel } from "./components/ConnectedDevicesPanel";
+import { SystemPanel } from "./components/SystemPanel";
 import { Calendar, calendarRows } from "./components/Calendar";
 import { useConnectedDevices } from "./hooks/useConnectedDevices";
 import { isWiredAudio, usbArtFor, usbDisplayName, type UsbIdentity } from "./devices/usbArtFor";
@@ -82,16 +83,23 @@ import {
  *   Dragging files onto the notch also opens the shelf. Wheel/swipe switches
  *   between tool panels, including when a live activity occupies the pill.
  */
-type NotchPanel = "calendar" | "command-center" | "devices";
-const NOTCH_PANELS: readonly NotchPanel[] = ["calendar", "command-center", "devices"];
+type NotchPanel = "calendar" | "command-center" | "devices" | "system";
+const NOTCH_PANELS: readonly NotchPanel[] = ["calendar", "command-center", "system", "devices"];
 const asNotchPanel = (value: unknown): NotchPanel | null =>
 	NOTCH_PANELS.includes(value as NotchPanel) ? (value as NotchPanel) : null;
 
 // The Connected devices panel grows with its list between these heights;
 // the maximum is the size the panel had before it grew to fit.
 const COMMAND_CENTER_WIDTH = 375;
+const SYSTEM_PANEL_WIDTH = 360;
+const SYSTEM_PANEL_HEIGHT = 236;
 const DEVICES_MIN_HEIGHT = 150;
 const DEVICES_MAX_HEIGHT = 300;
+// The expanded agent live activity grows by its fixed rows, not a panel size.
+const AGENT_SESSIONS_MIN_WIDTH = 400;
+const AGENT_SESSION_ROW_HEIGHT = 42;
+const AGENT_SESSIONS_MAX_ROWS = 4;
+const AGENT_SESSIONS_CHROME = 11;
 
 // Pomodoro timer limit.
 const MAX_TIMER_SECONDS = 180 * 60;
@@ -453,6 +461,7 @@ type BloomMode =
 	| "wifi"
 	| "bluetooth"
 	| "devices"
+	| "system"
 	| "device";
 
 // A device that just connected or disconnected, shown briefly in the pill.
@@ -840,11 +849,21 @@ function App() {
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [startupAnimating, setStartupAnimating] = useState(false);
 	const [bloomMode, setBloomMode] = useState<BloomMode>("status");
+	const [agentSessionsExpanded, setAgentSessionsExpanded] = useState(false);
 	const agentAlerts = useAgentAlerts(
 		windowLabel === "main",
-		!isReady || !isVisible || startupAnimating || isOpen || announcementOpen || deviceAlertOnScreen || bloomMode === "shelf"
+		!isReady || !isVisible || startupAnimating || isOpen || announcementOpen || deviceAlertOnScreen || bloomMode === "shelf",
+		agentSessionsExpanded
 	);
 	const agentAlert = agentAlerts.active;
+	const agentSessionCount = agentAlerts.sessions.length;
+	const agentSessionRows = Math.min(agentSessionCount, AGENT_SESSIONS_MAX_ROWS);
+	const agentSessionsHeight =
+		36 + AGENT_SESSIONS_CHROME + agentSessionRows * AGENT_SESSION_ROW_HEIGHT;
+	const visibleUnread = agentAlerts.unread.filter(
+		(entry) =>
+			!agentAlert || entry.agent !== agentAlert.agent || entry.session !== agentAlert.session
+	);
 	const [agentActivityFitWidth, setAgentActivityFitWidth] = useState(264);
 	const [agentAlertOnScreen, setAgentAlertOnScreen] = useState(false);
 	const agentAlertRef = useRef(agentAlert);
@@ -852,6 +871,11 @@ function App() {
 	useLayoutEffect(() => {
 		if (agentAlert) setAgentAlertOnScreen(true);
 	}, [agentAlert]);
+	useEffect(() => {
+		// The expanded activity belongs to the live pill; leaving it for a panel,
+		// or losing the active session, collapses it.
+		if (!agentAlert || isOpen) setAgentSessionsExpanded(false);
+	}, [agentAlert, isOpen]);
 
 	const [dockMode, setDockMode] = useState(() => {
 		const raw = localStorage.getItem("bloom-dock-mode") || "smart";
@@ -1100,6 +1124,9 @@ function App() {
 	const [settingsDevicesPanelEnabled, setSettingsDevicesPanelEnabled] = useState(
 		() => localStorage.getItem("bloom-notch-devices-enabled") === "true"
 	);
+	const [settingsSystemPanelEnabled, setSettingsSystemPanelEnabled] = useState(
+		() => localStorage.getItem("bloom-notch-system-enabled") === "true"
+	);
 	const connectedDevices = useConnectedDevices(
 		windowLabel === "main" && settingsDevicesPanelEnabled
 	);
@@ -1186,6 +1213,7 @@ function App() {
 					getVal("bloom-notch-command-center-enabled", "true") !== "false"
 				);
 				setSettingsDevicesPanelEnabled(getVal("bloom-notch-devices-enabled", "false") === "true");
+				setSettingsSystemPanelEnabled(getVal("bloom-notch-system-enabled", "false") === "true");
 				setSettingsTimerSoundEnabled(getVal("bloom-timer-sound-enabled", "true") !== "false");
 				setSettingsMusicModeEnabled(getVal("bloom-music-mode-enabled", "true") !== "false");
 				setRememberPanelEnabled(
@@ -1304,6 +1332,7 @@ function App() {
 			"bloom-calendar-monday-first": setCalendarMondayFirst,
 			"bloom-notch-command-center-enabled": setSettingsControlsPanelEnabled,
 			"bloom-notch-devices-enabled": setSettingsDevicesPanelEnabled,
+			"bloom-notch-system-enabled": setSettingsSystemPanelEnabled,
 			"bloom-timer-sound-enabled": setSettingsTimerSoundEnabled,
 			"bloom-music-mode-enabled": setSettingsMusicModeEnabled,
 			"bloom-notch-remember-panel": setRememberPanelEnabled,
@@ -1684,6 +1713,7 @@ function App() {
 			releaseDeferredRef.current = true;
 			return;
 		}
+		setAgentSessionsExpanded(false);
 		setIsHovered(false);
 		setIsNotchHovered(false);
 		if (isOpenRef.current) {
@@ -1699,7 +1729,8 @@ function App() {
 			prev === "shelf" ||
 			prev === "wifi" ||
 			prev === "bluetooth" ||
-			prev === "devices"
+			prev === "devices" ||
+			prev === "system"
 				? restingModeRef.current
 				: prev
 		);
@@ -1960,6 +1991,7 @@ function App() {
 	function panelEnabled(panel: NotchPanel) {
 		if (panel === "calendar") return settingsCalendarEnabled;
 		if (panel === "command-center") return settingsControlsPanelEnabled;
+		if (panel === "system") return settingsSystemPanelEnabled;
 		return settingsDevicesPanelEnabled;
 	}
 
@@ -1980,6 +2012,10 @@ function App() {
 			currentIndex === -1
 				? openingPanel()
 				: panels[(currentIndex + direction + panels.length) % panels.length];
+		// A wheel may be the first interaction with a live activity whose hover
+		// handler intentionally stays quiet. Opening a panel still needs the
+		// hovered status strip, the same as a click-opened panel.
+		setIsHovered(true);
 		setIsOpen(true);
 		setBloomMode(nextMode);
 		return true;
@@ -2263,6 +2299,7 @@ function App() {
 		settingsCalendarEnabled,
 		settingsControlsPanelEnabled,
 		settingsDevicesPanelEnabled,
+		settingsSystemPanelEnabled,
 		bloomMode,
 		isOpen
 	]);
@@ -3012,11 +3049,17 @@ function App() {
 		id: string,
 		tooltip: string,
 		content: React.ReactNode,
-		onEnter?: () => void
+		onEnter?: () => void,
+		onActivate?: () => void
 	) => (
 		<div
-			className="passive-feature"
+			className={`passive-feature ${onActivate ? "is-clickable" : ""}`}
 			key={id}
+			onClick={(event) => {
+				if (!onActivate) return;
+				event.stopPropagation();
+				onActivate();
+			}}
 			onMouseEnter={(e) => {
 				onEnter?.();
 				showStatusTooltip(id, e.currentTarget);
@@ -3044,6 +3087,16 @@ function App() {
 			</AnimatePresence>
 		</div>
 	);
+
+	// Open the System panel from any of its status widgets. It is off by
+	// default, so the widgets only become shortcuts when the panel is enabled.
+	const openSystemPanel = settingsSystemPanelEnabled
+		? () => {
+				hideStatusTooltip();
+				setIsHovered(true);
+				openNotch("system");
+			}
+		: undefined;
 
 	// Render a status widget by ID
 	const renderStatusWidget = (id: string) => {
@@ -3085,7 +3138,9 @@ function App() {
 					<>
 						<Cpu size={12} strokeWidth={2} />
 						<span className="label">{cpuUsage}%</span>
-					</>
+					</>,
+					undefined,
+					openSystemPanel
 				);
 			case "ram":
 				return statusWidget(
@@ -3094,7 +3149,9 @@ function App() {
 					<>
 						<MemoryStick size={12} strokeWidth={2} />
 						<span className="label">{Math.round(ramUsage)}%</span>
-					</>
+					</>,
+					undefined,
+					openSystemPanel
 				);
 			case "disk":
 				return statusWidget(
@@ -3103,7 +3160,9 @@ function App() {
 					<>
 						<HardDrive size={12} strokeWidth={2} />
 						<span className="label">{diskSpace}GB</span>
-					</>
+					</>,
+					undefined,
+					openSystemPanel
 				);
 			case "net":
 				return statusWidget(
@@ -3114,7 +3173,9 @@ function App() {
 						<span className="label">
 							↑{formatBytes(netUpSpeed)} ↓{formatBytes(netDownSpeed)}
 						</span>
-					</>
+					</>,
+					undefined,
+					openSystemPanel
 				);
 			default:
 				return null;
@@ -3145,13 +3206,19 @@ function App() {
 
 	// Calculate width dynamically based on enabled features
 	const getDynamicWidth = () => {
-		if (agentAlert || (agentAlertOnScreen && !isOpen && !deviceAlertOnScreen)) return agentActivityFitWidth + 24;
+		if (agentAlert || (agentAlertOnScreen && !isOpen && !deviceAlertOnScreen)) {
+			const width = agentActivityFitWidth + 24;
+			return agentSessionsExpanded && agentSessionCount > 0
+				? Math.max(width, AGENT_SESSIONS_MIN_WIDTH)
+				: width;
+		}
 		if (bloomMode === "announcement" && announcement && !announcementDismissed) return 380;
 		if (bloomMode === "device" && deviceAlert) return 330;
 		if (isCalendarMode) return 480;
 		if (bloomMode === "shelf") return 380;
 		if (bloomMode === "command-center" && isOpen) return COMMAND_CENTER_WIDTH;
 		if (bloomMode === "wifi" || bloomMode === "bluetooth") return COMMAND_CENTER_WIDTH;
+		if (bloomMode === "system") return SYSTEM_PANEL_WIDTH;
 		if (bloomMode === "devices") return 350;
 		if (showMusicOnStatusHover) {
 			return 170 + (settingsVisualizerEnabled ? 30 : 0);
@@ -3176,7 +3243,9 @@ function App() {
 		if (!isExpanded || !isVisible || isHidden) {
 			return isImpacted ? 28.9 : 44.2;
 		}
-		if (agentAlert || (agentAlertOnScreen && !isOpen && !deviceAlertOnScreen)) return 36;
+		if (agentAlert || (agentAlertOnScreen && !isOpen && !deviceAlertOnScreen)) {
+			return agentSessionsExpanded && agentSessionCount > 0 ? agentSessionsHeight : 36;
+		}
 		// Announcement card: body is line-clamped, so a fixed size fits both cases.
 		if (bloomMode === "announcement" && announcement && !announcementDismissed) {
 			return announcement.url ? 168 : 148;
@@ -3194,6 +3263,7 @@ function App() {
 			return shelfOverflowing ? 190 : 176;
 		}
 		if (bloomMode === "command-center") return isOpen ? 230 : 36;
+		if (bloomMode === "system") return SYSTEM_PANEL_HEIGHT;
 		if (bloomMode === "devices") {
 			return devicesPanelHeight;
 		}
@@ -3991,6 +4061,21 @@ function App() {
 									)}
 								</AnimatePresence>
 
+								{/* System usage */}
+								<AnimatePresence>
+									{bloomMode === "system" && (
+										<motion.div
+											key="system-view"
+											initial={{ opacity: 0 }}
+											animate={{ opacity: 1 }}
+											exit={{ opacity: 0, filter: "blur(4px)", transition: { duration: 0.1 } }}
+											transition={{ type: "spring", stiffness: 400, damping: 30 }}
+										>
+											<SystemPanel />
+										</motion.div>
+									)}
+								</AnimatePresence>
+
 								{/* Command Center Panel */}
 								<AnimatePresence>
 									{bloomMode === "command-center" && (
@@ -4304,8 +4389,12 @@ function App() {
 								<AnimatePresence onExitComplete={() => setAgentAlertOnScreen(agentAlertRef.current !== null)}>
 									{agentAlert && (
 										<AgentAlert
-											key={`${agentAlert.agent}:${agentAlert.session}`}
+											key="agent-live-activity"
 											alert={agentAlert}
+											sessions={agentAlerts.sessions}
+											expanded={agentSessionsExpanded}
+											onToggle={() => setAgentSessionsExpanded((expanded) => !expanded)}
+											onFocus={agentAlerts.focus}
 											onWidthChange={setAgentActivityFitWidth}
 										/>
 									)}
@@ -4663,14 +4752,18 @@ function App() {
 					</AnimatePresence>
 				</motion.div>
 				<AnimatePresence onExitComplete={() => reportNotchRect.current()}>
-					{agentAlerts.attention.length > 0 && agentAlert?.kind !== "attention" && !isOpen && isVisible && !isHidden && (
-						<motion.button ref={agentBubbleRef} type="button" className="activity-bubble agent-bubble"
+					{visibleUnread.length > 0 && !agentSessionsExpanded && !isOpen && isVisible && !isHidden && (
+						<motion.button ref={agentBubbleRef} type="button" className={`activity-bubble agent-bubble kind-${visibleUnread[0].kind}`}
 							style={{ right: "50%", marginRight: getDynamicWidth() / 2 + (showShelfBubble ? 62 : 8) }}
 							initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
 							onAnimationComplete={() => reportNotchRect.current()}
-							aria-label={tCount("agentActivity.attentionBadge", agentAlerts.attention.length)}
-							onClick={(event) => { event.stopPropagation(); agentAlerts.replay(); }}>
-							<AgentLogo agent={agentAlerts.attention[0].agent} /><span>{agentAlerts.attention.length}</span>
+							aria-label={tCount("agentActivity.unreadBadge", visibleUnread.length)}
+							title={tCount("agentActivity.unreadBadge", visibleUnread.length)}
+							onClick={(event) => {
+								event.stopPropagation();
+								agentAlerts.focus(visibleUnread[0]);
+							}}>
+							<AgentLogo agent={visibleUnread[0].agent} /><span>{visibleUnread.length}</span>
 						</motion.button>
 					)}
 				</AnimatePresence>

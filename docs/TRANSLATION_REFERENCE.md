@@ -365,6 +365,26 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `notch.commandCenter.volume` | Volume |
 | `notch.commandCenter.brightness` | Brightness |
 
+## Notch → System
+
+| Reference key | English text |
+| --- | --- |
+| `notch.system.title` | System |
+| `notch.system.processor` | Processor |
+| `notch.system.memory` | Memory |
+| `notch.system.storage` | Storage |
+| `notch.system.network` | Network |
+| `notch.system.graphics` | Graphics |
+| `notch.system.coreCount_one` | {{count}} core |
+| `notch.system.coreCount_other` | {{count}} cores |
+| `notch.system.ofTotal` | of {{total}} |
+| `notch.system.freeOfTotal` | free of {{total}} |
+| `notch.system.download` | ↓ {{value}} |
+| `notch.system.upload` | ↑ {{value}} |
+| `notch.system.quiet` | Quiet |
+| `notch.system.active` | Active |
+| `notch.system.busy` | Busy |
+
 ## Weather → Conditions
 
 | Reference key | English text |
@@ -757,6 +777,8 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `ui.notchTab.startEachWeekOnMondayInsteadOfSunday` | Start each week on Monday instead of Sunday |
 | `ui.notchTab.commandCenter` | Command Center |
 | `ui.notchTab.quickTogglesWiFiAndBluetooth` | Quick toggles, Wi-Fi and Bluetooth |
+| `ui.notchTab.system` | System |
+| `ui.notchTab.systemPanelDesc` | Live CPU, memory, storage, network and graphics. System widgets open it. |
 | `ui.notchTab.connectedDevices` | Connected Devices |
 | `ui.notchTab.batteriesAndAudioOfYourConnectedDevices` | Batteries and audio of your connected devices |
 | `ui.notchTab.rememberLastPanel` | Remember Last Panel |
@@ -868,6 +890,7 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | --- | --- |
 | `preview.panels.calendar` | Calendar |
 | `preview.panels.command-center` | Command Center |
+| `preview.panels.system` | System |
 | `preview.panels.devices` | Devices |
 
 ## Settings previews → Themes
@@ -945,8 +968,12 @@ This page is generated from the [current English catalog](../src/i18n/locales/en
 | `agentActivity.resolved` | Resumed |
 | `agentActivity.stopped` | Stopped |
 | `agentActivity.description` | {{agent}} · {{project}}: {{status}} |
-| `agentActivity.attentionBadge_one` | {{count}} agent session needs your attention. Show alert. |
-| `agentActivity.attentionBadge_other` | {{count}} agent sessions need your attention. Show alert. |
+| `agentActivity.sessions` | Agent sessions |
+| `agentActivity.showSessions_one` | Show 1 agent session |
+| `agentActivity.showSessions_other` | Show {{count}} agent sessions |
+| `agentActivity.hideSessions` | Hide agent sessions |
+| `agentActivity.unreadBadge_one` | {{count}} agent session needs review. Focus the top session. |
+| `agentActivity.unreadBadge_other` | {{count}} agent sessions need review. Focus the top session. |
 
 ## Integrations
 

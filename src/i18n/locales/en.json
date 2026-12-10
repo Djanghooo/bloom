@@ -282,6 +282,23 @@
 			"restartBloom": "Restart Bloom",
 			"volume": "Volume",
 			"brightness": "Brightness"
+		},
+		"system": {
+			"title": "System",
+			"processor": "Processor",
+			"memory": "Memory",
+			"storage": "Storage",
+			"network": "Network",
+			"graphics": "Graphics",
+			"coreCount_one": "{{count}} core",
+			"coreCount_other": "{{count}} cores",
+			"ofTotal": "of {{total}}",
+			"freeOfTotal": "free of {{total}}",
+			"download": "↓ {{value}}",
+			"upload": "↑ {{value}}",
+			"quiet": "Quiet",
+			"active": "Active",
+			"busy": "Busy"
 		}
 	},
 	"weather": {
@@ -624,6 +641,8 @@
 			"startEachWeekOnMondayInsteadOfSunday": "Start each week on Monday instead of Sunday",
 			"commandCenter": "Command Center",
 			"quickTogglesWiFiAndBluetooth": "Quick toggles, Wi-Fi and Bluetooth",
+			"system": "System",
+			"systemPanelDesc": "Live CPU, memory, storage, network and graphics. System widgets open it.",
 			"connectedDevices": "Connected Devices",
 			"batteriesAndAudioOfYourConnectedDevices": "Batteries and audio of your connected devices",
 			"rememberLastPanel": "Remember Last Panel",
@@ -714,6 +733,7 @@
 		"panels": {
 			"calendar": "Calendar",
 			"command-center": "Command Center",
+			"system": "System",
 			"devices": "Devices"
 		},
 		"themes": {
@@ -780,8 +800,12 @@
 		"resolved": "Resumed",
 		"stopped": "Stopped",
 		"description": "{{agent}} · {{project}}: {{status}}",
-		"attentionBadge_one": "{{count}} agent session needs your attention. Show alert.",
-		"attentionBadge_other": "{{count}} agent sessions need your attention. Show alert."
+		"sessions": "Agent sessions",
+		"showSessions_one": "Show 1 agent session",
+		"showSessions_other": "Show {{count}} agent sessions",
+		"hideSessions": "Hide agent sessions",
+		"unreadBadge_one": "{{count}} agent session needs review. Focus the top session.",
+		"unreadBadge_other": "{{count}} agent sessions need review. Focus the top session."
 	},
 	"integrations": {
 		"agents": "AI agents",
